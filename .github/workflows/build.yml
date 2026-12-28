@@ -1,0 +1,133 @@
+name: Build Debian for xun
+
+on:
+  workflow_dispatch:
+    inputs:
+      rom_url:
+        description: "Official xun FASTBOOT ROM (.tgz) URL"
+        required: true
+      locale:
+        description: "System locale"
+        default: ru_RU.UTF-8
+      timezone:
+        description: "Time zone"
+        default: Europe/Moscow
+
+permissions:
+  contents: write
+
+env:
+  KERNEL_URL: https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.2.1.tar.xz
+  ALPINE_URL: https://dl-cdn.alpinelinux.org/alpine/v3.24
+  NURA_REV: e6f354b15f497598c79bf6328e70555cad9fe4c0
+
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y m4 alsa-utils curl git wireless-regdb
+      - name: Firmware from the official ROM
+        env:
+          ROM_URL: ${{ inputs.rom_url }}
+        run: |
+          chmod +x build/*.sh
+          mkdir -p build/work/rom/images
+          curl -fL --retry 3 "$ROM_URL" |
+            tar -xz -C build/work/rom/images --strip-components=2 --wildcards \
+              '*/images/NON-HLOS.bin' '*/images/BTFM.bin' '*/images/super.img'
+          docker run --rm -v "$PWD/build:/build" alpine:3.24 \
+            sh /build/firmware-from-rom.sh /build/work/rom/images
+          sudo rm -rf build/work/rom
+          sudo chown -R "$(id -u):$(id -g)" build/firmware
+      - name: Audio topology, Wi-Fi board files, regulatory database
+        run: |
+          ./build/fetch-sources.sh
+          ./build/mktplg.sh
+          git init -q /tmp/nura
+          git -C /tmp/nura fetch -q --depth 1 https://github.com/Classity-Real/nura_xun "$NURA_REV"
+          git -C /tmp/nura checkout -q FETCH_HEAD
+          cp -r /tmp/nura/build/firmware/ath10k build/firmware/
+          cp -L /lib/firmware/regulatory.db /lib/firmware/regulatory.db.p7s build/firmware/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: build/firmware
+          retention-days: 1
+
+  boot:
+    needs: firmware
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: build/firmware
+      - run: |
+          chmod +x build/*.sh
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm make bc flex bison libssl-dev \
+            libelf-dev cpio python3 curl git
+          ./build/fetch-sources.sh
+          ./build/build-xun.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boot
+          path: build/out/boot-debian-*.img
+          retention-days: 3
+
+  rootfs:
+    needs: firmware
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: build/firmware
+      - name: Debian 13 + GNOME
+        env:
+          DESKTOP: GNOME
+          SENSORS: "0"
+          SIZE: 10G
+          LOCALE: ${{ inputs.locale }}
+          TZ_NAME: ${{ inputs.timezone }}
+        run: |
+          sh build/debian/make-debian-image.sh
+          mv build/out/xun-debian-trixie-gnome.img.sparse build/out/debian-xun.img
+          rm build/out/xun-debian-trixie-gnome.img
+          xz -T0 -6 build/out/debian-xun.img
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rootfs
+          path: build/out/debian-xun.img.xz
+          retention-days: 3
+
+  release:
+    needs: [boot, rootfs]
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "{boot,rootfs}"
+          merge-multiple: true
+          path: out
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          # a release file must be under 2 GiB
+          if [ "$(stat -c %s debian-xun.img.xz)" -ge 2000000000 ]; then
+            split -b 1900M -d --numeric-suffixes=1 -a 3 debian-xun.img.xz debian-xun.img.xz.
+            rm debian-xun.img.xz
+          fi
+          sha256sum * > SHA256SUMS
+          gh release create "build-${{ github.run_number }}" * --draft \
+            --repo "$GITHUB_REPOSITORY" --title "Debian xun ${{ github.run_number }}" \
+            --notes "Experimental. 4 and 6 GB boot images are untested."
