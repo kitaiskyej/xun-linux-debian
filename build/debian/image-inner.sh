@@ -141,6 +141,8 @@ printf '%s\n' "$DESKTOP" >"$R/etc/xun/desktop"
 mkdir -p "$R/usr/share/alsa/ucm2" "$R/usr/lib/firmware"
 cp -r --no-preserve=ownership "$SRC/ucm2/." "$R/usr/share/alsa/ucm2/"
 # after apt, so the port's firmware wins over the packaged files (as on Alpine)
+# Debian ships regulatory.db as a link into /etc/alternatives: replace it
+rm -f "$R"/usr/lib/firmware/regulatory.db*
 cp -r --no-preserve=ownership "$SRC/firmware/." "$R/usr/lib/firmware/"
 
 # --- desktop --------------------------------------------------------------
