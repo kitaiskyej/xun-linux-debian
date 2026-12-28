@@ -1197,7 +1197,7 @@ cmd_suspend()
 	log "suspend: preparing USB gadget"
 	: >"$SUSPEND"
 	stop_watcher
-	if hid_direct_detected; then
+	if is_otg_host || hid_direct_detected; then
 		: >"$HIDMARK"
 		log "suspend: directly connected HID detected; xHCI resume workaround armed"
 	else
