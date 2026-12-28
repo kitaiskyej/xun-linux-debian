@@ -13,10 +13,10 @@ on:
         required: true
       locale:
         description: "System locale"
-        default: ru_RU.UTF-8
+        default: en_US.UTF-8
       timezone:
         description: "Time zone"
-        default: Europe/Moscow
+        default: Europe/Berlin
 
 permissions:
   contents: write
