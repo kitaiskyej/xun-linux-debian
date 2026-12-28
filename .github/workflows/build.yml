@@ -16,7 +16,7 @@ on:
         default: en_US.UTF-8
       timezone:
         description: "Time zone"
-        default: Europe/Berlin
+        default: Etc/UTC
 
 permissions:
   contents: write
@@ -107,7 +107,9 @@ jobs:
           TZ_NAME: ${{ inputs.timezone }}
         run: |
           sh build/debian/make-debian-image.sh
-          mv build/out/xun-debian-trixie-gnome.img.sparse build/out/debian-xun.img
+          # not img2simg's output: see build/mksparse.py
+          python3 build/mksparse.py build/out/xun-debian-trixie-gnome.img build/out/debian-xun.img
+          rm build/out/xun-debian-trixie-gnome.img.sparse
           rm build/out/xun-debian-trixie-gnome.img
           xz -T0 -6 build/out/debian-xun.img
       - uses: actions/upload-artifact@v4
