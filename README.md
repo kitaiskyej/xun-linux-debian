@@ -49,7 +49,7 @@ sudo reboot
 - Зарядка через хаб.
 - Камеры и датчики (автоповорот).
 - Хаб может не оживать после сна.
-список не полный
+- список не полный! 
 
 Если что-то не работает, сделайте форк этого репозитория (или тех, что ниже) и соберите со своими правками.
 
@@ -108,7 +108,7 @@ sudo reboot
 - Charging through a hub.
 - Cameras and sensors (auto-rotation).
 - The hub may not come back after sleep.
-list is not full
+- list is not full! 
 
 If something doesn't work for you, fork this repository (or the ones below) and build it with your own fixes.
 
