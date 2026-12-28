@@ -142,7 +142,7 @@ mkdir -p "$R/usr/share/alsa/ucm2" "$R/usr/lib/firmware"
 cp -r --no-preserve=ownership "$SRC/ucm2/." "$R/usr/share/alsa/ucm2/"
 # after apt, so the port's firmware wins over the packaged files (as on Alpine)
 # Debian ships regulatory.db as a link into /etc/alternatives: replace it
-rm -f "$R"/usr/lib/firmware/regulatory.db*
+rm -f "$R"/usr/lib/firmware/regulatory.db "$R"/usr/lib/firmware/regulatory.db.p7s
 cp -r --no-preserve=ownership "$SRC/firmware/." "$R/usr/lib/firmware/"
 
 # --- desktop --------------------------------------------------------------
@@ -219,7 +219,21 @@ if [ "$SENSORS" = 1 ]; then
 	# started by xun-sensors once the Android firmware tree is extracted
 	run systemctl disable hexagonrpcd.service
 fi
-units="ssh NetworkManager bluetooth chrony rmtfs tqftpserv qbootctl \
+# NetworkManager was enabled but did not start at boot on the tablet, while a
+# manual start worked. Ask for it (and gdm) once more after boot.
+cat >"$R/etc/systemd/system/xun-ensure.service" <<'UNIT'
+[Unit]
+Description=Make sure NetworkManager and gdm are running
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl --no-block start NetworkManager.service gdm.service
+
+[Install]
+WantedBy=graphical.target
+UNIT
+units="xun-ensure ssh NetworkManager bluetooth chrony rmtfs tqftpserv qbootctl \
 	xun-usb xun-usb-dpdm xun-usb-reconnect xun-stability xun-zram \
 	xun-gpu-perf xun-audio xun-modem xun-time-sync serial-getty@ttyGS0"
 [ "$SENSORS" != 1 ] || units="$units xun-sensors"
