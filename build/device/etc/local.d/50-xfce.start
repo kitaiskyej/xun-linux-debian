@@ -1,0 +1,46 @@
+#!/bin/sh
+# Start system services for the passwordless tty1 Xfce Wayland session.
+# tty1 autologin launches startxfce4 --wayland from xun's login profile.
+#
+# tty1's busybox login never runs PAM/elogind, so elogind has no session to
+# hand libseat and Labwc's logind seat backend fails ("Could not get primary
+# session for user", "No backend was able to open a seat"). seatd doesn't
+# need a PAM-registered session, just its own daemon plus the user in the
+# "seat" group (install-image-inner.sh adds xun to it); start it before
+# anything that opens a seat.
+#
+# Prefer the OpenRC service when seatd-openrc is installed (Alpine pulls it in
+# automatically), and fall back to launching seatd directly if the init script
+# is missing or failed to start. Redirect stdio so OpenRC local does not hang
+# waiting on the background daemon and startup errors are preserved in a log.
+if [ ! -S /run/seatd.sock ] && [ -x /etc/init.d/seatd ]; then
+	rc-service seatd start 2>/dev/null || true
+fi
+if [ ! -S /run/seatd.sock ] && command -v seatd >/dev/null 2>&1; then
+	seatd -g seat </dev/null >/var/log/seatd.log 2>&1 &
+	for i in 1 2 3 4 5 6 7 8 9 10; do
+		[ -S /run/seatd.sock ] && break
+		sleep 0.2
+	done
+fi
+rc-service dbus start
+rc-service elogind start
+rc-service polkit start
+mkdir -p /run/systemd/seats
+# tty1 uses busybox login, which does not run PAM/elogind, so create xun's
+# runtime directory before startxfce4 and its Wayland clients need it.
+mkdir -p /run/user/1000
+chown 1000:1000 /run/user/1000
+chmod 700 /run/user/1000
+rc-service chronyd start 2>/dev/null || true
+rc-service bluetooth start 2>/dev/null || true
+
+# Labwc's <touch><mapToOutput> feature rotates touch coordinates to match
+# DSI-1's output transform, which here already carries a 180-degree
+# correction for the panel_orientation=upside_down DRM hint. The kernel DT's
+# touchscreen-inverted-y also corrects for that same physical rotation, so
+# under Labwc the two stack and Y ends up flipped again. GNOME/KDE don't go
+# through this script and keep the DT default. Un-invert Y for XFCE only.
+for d in /sys/bus/spi/devices/*; do
+	[ -w "$d/invert_y" ] && echo 0 >"$d/invert_y"
+done

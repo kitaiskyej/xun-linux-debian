@@ -1,0 +1,34 @@
+#!/bin/sh
+# Start Plasma directly on the active autologin console, without SDDM.
+[ "$(id -un)" = xun ] || exit 1
+[ "$(tty 2>/dev/null)" = /dev/tty1 ] || exit 1
+
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=KDE
+export DESKTOP_SESSION=plasma
+export QT_QPA_PLATFORM=wayland
+# Use Qt Quick's simple animation driver to avoid timer-driven animation
+# jitter in KWin/Plasma Quick effects on this low-power mobile platform.
+export QSG_USE_SIMPLE_ANIMATION_DRIVER=1
+unset DISPLAY
+
+# pam_elogind supplies XDG_RUNTIME_DIR when /bin/login registers the session.
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+if [ ! -d "$XDG_RUNTIME_DIR" ]; then
+    echo "Missing XDG_RUNTIME_DIR ($XDG_RUNTIME_DIR); refusing to start Plasma." >&2
+    # Do not use a login shell here: .bash_profile would re-enter this script.
+    exec /bin/bash
+fi
+
+# Run recovery inside the same D-Bus session as Plasma. The helper waits for
+# KWin, then obtains its live Wayland/D-Bus environment before starting Shell.
+# Alpine has no systemd user session here (elogind only), so there is no
+# plasma-plasmashell.service-style unit to restart a crashed Shell for us;
+# this script-based watchdog is the only recovery path on this image. Debian
+# deliberately drops it (see build/debian/overlay/usr/local/bin/xun-start-session)
+# because Trixie's plasma-workspace ships that systemd unit — do not remove
+# this on Alpine without an equivalent in place first.
+exec /usr/lib/libexec/plasma-dbus-run-session-if-needed /bin/sh -c '
+    /usr/local/bin/xun-plasmashell-recovery &
+    exec /usr/bin/startplasma-wayland
+'

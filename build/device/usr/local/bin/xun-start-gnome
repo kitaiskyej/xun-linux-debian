@@ -1,0 +1,4 @@
+#!/bin/sh
+# Retained as a harmless compatibility stub. GNOME is started by GDM.
+echo "GNOME is managed by GDM; do not start a second session from this shell." >&2
+exit 1
