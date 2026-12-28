@@ -1,4 +1,4 @@
-[README(1).md](https://github.com/user-attachments/files/36940782/README.1.md)
+[README.md](https://github.com/user-attachments/files/36940782/README.1.md)
 [Русский](#ru) · [English](#en)
 
 <a id="ru"></a>
