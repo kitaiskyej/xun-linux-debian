@@ -1,10 +1,9 @@
-[README.md](https://github.com/user-attachments/files/36940782/README.1.md)
 [Русский](#ru) · [English](#en)
 
 <a id="ru"></a>
 # Debian 13 + GNOME для Redmi Pad SE (xun)
 
-**Проверялось только на 8 ГБ ОЗУ. Образы boot, rootfs для 4 и 6 ГБ ОЗУ не тестировались.**
+**Проверялось только на 8 ГБ ОЗУ. Образы для 4 и 6 ГБ ОЗУ не тестировались.**
 
 **Прошивка стирает все данные. Нужен разблокированный загрузчик.**
 
@@ -14,6 +13,7 @@
 
 ```
 fastboot flash boot_b boot-debian-8gb.img
+fastboot erase userdata
 fastboot flash userdata debian-xun.img
 fastboot set_active b
 fastboot reboot
@@ -29,13 +29,11 @@ SSH по паролю работает только через USB.
 
 ## Расширение диска
 
-При первом запуске доступно около 10 ГБ. Пока скрипта нет, выполните:
+При первом запуске доступно около 10 ГБ. Подключитесь к Wi-Fi и выполните в терминале:
 
 ```
-d=$(findmnt -no SOURCE /)
-sudo resize2fs $d
-sudo tune2fs -j $d
-sudo reboot
+curl -fLO https://raw.githubusercontent.com/kitaiskyej/xun-linux-debian-4-6-8/main/fixes.sh
+sudo sh fixes.sh
 ```
 
 ## Если смещён тач
@@ -51,12 +49,13 @@ sudo reboot
 - Зарядка через хаб.
 - Камеры и датчики (автоповорот).
 - Хаб может не оживать после сна.
+список не полный
 
 Если что-то не работает, сделайте форк этого репозитория (или тех, что ниже) и соберите со своими правками.
 
 Планшет маломощен, но Linux даёт ему жизнь как серверу (AdGuard Home, Docker и подобное) или как **простой** замене ноутбуку.
 
-**Я не беру ответственность за ваши устройства, делайте всё на свой страх и риск!**
+**Я не беру ответственность за ваши устройства, делайте на свой страх и риск!**
 
 ---
 
@@ -73,6 +72,7 @@ Extract `debian-xun.img.xz` (7-Zip). Replace `8gb` with the image for your RAM s
 
 ```
 fastboot flash boot_b boot-debian-8gb.img
+fastboot erase userdata
 fastboot flash userdata debian-xun.img
 fastboot set_active b
 fastboot reboot
@@ -88,13 +88,11 @@ SSH password login works over USB only.
 
 ## Expanding the disk
 
-About 10 GB is available on first boot. Until there is a script, run:
+About 10 GB is available on first boot. Connect to Wi-Fi and run in a terminal:
 
 ```
-d=$(findmnt -no SOURCE /)
-sudo resize2fs $d
-sudo tune2fs -j $d
-sudo reboot
+curl -fLO https://raw.githubusercontent.com/kitaiskyej/xun-linux-debian-4-6-8/main/fixes.sh
+sudo sh fixes.sh
 ```
 
 ## If the touchscreen is offset
@@ -110,6 +108,7 @@ sudo reboot
 - Charging through a hub.
 - Cameras and sensors (auto-rotation).
 - The hub may not come back after sleep.
+list is not full
 
 If something doesn't work for you, fork this repository (or the ones below) and build it with your own fixes.
 
