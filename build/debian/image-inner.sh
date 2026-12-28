@@ -198,7 +198,7 @@ for g in sudo audio video render input netdev plugdev nopasswdlogin; do
 	run sh -c "getent group $g >/dev/null || groupadd -r $g; usermod -aG $g xun"
 done
 printf 'xun:xun\nroot:xun\n' | run chpasswd
-cp -r --no-preserve=ownership "$D/overlay/home/xun/." "$R/home/xun/"
+[ ! -d "$D/overlay/home/xun" ] || cp -r --no-preserve=ownership "$D/overlay/home/xun/." "$R/home/xun/"
 if [ -s "$SRC/ssh/xun_key.pub" ]; then
 	install -d -m 700 "$R/root/.ssh" "$R/home/xun/.ssh"
 	install -m 600 "$SRC/ssh/xun_key.pub" "$R/root/.ssh/authorized_keys"
