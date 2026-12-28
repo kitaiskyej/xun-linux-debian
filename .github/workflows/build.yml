@@ -3,6 +3,11 @@ name: Build Debian for xun
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: "Что собрать"
+        type: choice
+        options: [all, boot, rootfs]
+        default: all
       rom_url:
         description: "Official xun FASTBOOT ROM (.tgz) URL"
         required: true
@@ -60,6 +65,7 @@ jobs:
 
   boot:
     needs: firmware
+    if: inputs.target != 'rootfs'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 340
     steps:
@@ -83,6 +89,7 @@ jobs:
 
   rootfs:
     needs: firmware
+    if: inputs.target != 'boot'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 180
     steps:
@@ -111,6 +118,8 @@ jobs:
 
   release:
     needs: [boot, rootfs]
+    # a job left out by "target" is skipped, which must not skip the release
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/download-artifact@v4
@@ -123,7 +132,7 @@ jobs:
         run: |
           cd out
           # a release file must be under 2 GiB
-          if [ "$(stat -c %s debian-xun.img.xz)" -ge 2000000000 ]; then
+          if [ -f debian-xun.img.xz ] && [ "$(stat -c %s debian-xun.img.xz)" -ge 2000000000 ]; then
             split -b 1900M -d --numeric-suffixes=1 -a 3 debian-xun.img.xz debian-xun.img.xz.
             rm debian-xun.img.xz
           fi
