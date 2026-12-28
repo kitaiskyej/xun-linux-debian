@@ -1,72 +1,124 @@
+[README(1).md](https://github.com/user-attachments/files/36940782/README.1.md)
+[Русский](#ru) · [English](#en)
+
+<a id="ru"></a>
 # Debian 13 + GNOME для Redmi Pad SE (xun)
 
-**Проверял только на 8 ГБ ОЗУ. Образы для 4 и 6 ГБ ОЗУ **не тестировались**.
-Прошивка стирает все данные. Нужен разблокированный загрузчик**
+**Проверял только на 8 ГБ ОЗУ. Образы для 4 и 6 ГБ ОЗУ не тестировались.**
 
-Распакуйте `debian-xun.img.xz` (7-Zip), затем boot-debian-(?)gb.img (вместо (?)gb — ваш объём ОЗУ):
+**Прошивка стирает все данные. Нужен разблокированный загрузчик.**
 
-    fastboot flash boot_b boot-debian-8gb.img #если вы делали дуалбут с Windows 11 от ARS, вместо LOS24 можно прошить Debian, так как Windows на слоте а и имеет свои разделы не трогая userdata или boot_b*
-    fastboot flash userdata debian-xun.img
-    fastboot set_active b
-    fastboot reboot
+## Установка
 
-*Если прошить boot_b при дуалбуте, **у вас не выйдет попасть в recovery** (оно нужно для переключения на слот а), надо самостоятельно менять слот (fastboot --set-active=a) для выбора между Windows и Debian
-*Без дуалбута чтобы попасть в Recovery: fastboot boot recovery.img
+Распакуйте `debian-xun.img.xz` (7-Zip). Вместо `8gb` берите образ под ваш объём ОЗУ.
 
-Пользователь `xun`, пароль `xun`. **Сразу смените через: `passwd`** (и `sudo passwd root`).
-
-При первом запуске доступно около 10гб памяти, чинить через скрипт (который я ещё не сделал) или использовать 
-sudo sh -c 'd=$(findmnt -no SOURCE /); echo u >/proc/sysrq-trigger; sleep 3; tune2fs -f -O ^has_journal $d; e2fsck -fy $d; sleep 20; echo b >/proc/sysrq-trigger'
-потом
-sudo tune2fs -j $(findmnt -no SOURCE /)
-sudo reboot
-Я не уверен ли это только у меня такая проблема с диском
-
-Если есть проблемы с тачем (он может быть смещён) попробуйте это echo 'ENV{ID_INPUT_TOUCHSCREEN}=="1", ENV{LIBINPUT_CALIBRATION_MATRIX}="1.0198 0 -0.0185 0 1 0"' | sudo tee /etc/udev/rules.d/99-touch.rules
-sudo reboot
-
-Если у вас что то не работает, делайте форк этого репозитория (или те что ниже) и собирайте сами со своими правками, rootfs и подобное
-
-Планшет маломощен, но линукс дает ему жизнь в плане сервера под например Ad guard home, Docker, подобное. Или просто **простая** замена ноутбуку
-
-Основа: EngenhariaDPG/linux-redmi-pad-se, Classity-Real/nura_xun, Sype0/pmos-tapas.
-Образы содержат закрытые прошивки Xiaomi.
-
-**Я не беру отвественость за ваши устройства, делайте все на свой страх и риск!!**
-
-#Debian 13 + GNOME for Redmi Pad SE (xun)
-**Tested only on 8 GB RAM. Images for 4 and 6 GB RAM were not tested.
-Flashing erases all data. An unlocked bootloader is required**
-
-Extract debian-xun.img.xz (7-Zip), then boot-debian-(?)gb.img (replace (?)gb with your RAM size):
-
-fastboot flash boot_b boot-debian-?gb.img # if you set up dual boot with Windows 11 from ARS, you can flash Debian instead of LOS24, since Windows is on slot a and has its own partitions without touching userdata or boot_b*
+```
+fastboot flash boot_b boot-debian-8gb.img
 fastboot flash userdata debian-xun.img
 fastboot set_active b
 fastboot reboot
-*If you flash boot_b in dual-boot, you won't be able to get into recovery (it is needed to switch to slot_a); you must change the slot manually (fastboot --set-active=a) to choose between Windows and Debian.
-*Without dual-boot, to get into Recovery: fastboot boot recovery.img
+```
 
-User xun, password xun. Change it immediately via: passwd (and sudo passwd root).
+**Дуалбут с Windows 11 от ARS:** вместо LOS24 можно прошить Debian, так как Windows стоит на слоте a и имеет свои разделы. Заранее сделайте копию важных данных.
 
-On first boot, about 10 GB of storage is available; fix it with a script (which I haven't made yet) or use:
+- Если прошить `boot_b` при дуалбуте, **в recovery попасть не выйдет** (оно нужно для переключения на слот a). Меняйте слот вручную: `fastboot --set-active=a` (Windows) или `fastboot --set-active=b` (Debian).
+- Без дуалбута в recovery можно попасть так: `fastboot boot recovery.img`
 
-sudo sh -c 'd=$(findmnt -no SOURCE /); echo u >/proc/sysrq-trigger; sleep 3; tune2fs -f -O ^has_journal $d; e2fsck -fy $d; sleep 20; echo b >/proc/sysrq-trigger'
-then
-sudo tune2fs -j $(findmnt -no SOURCE /)
+Пользователь `xun`, пароль `xun`. **Сразу смените:** `passwd` (и `sudo passwd root`).
+SSH по паролю работает только через USB.
+
+## Расширение диска
+
+При первом запуске доступно около 10 ГБ. Пока скрипта нет, выполните:
+
+```
+d=$(findmnt -no SOURCE /)
+sudo resize2fs $d
+sudo tune2fs -j $d
 sudo reboot
-I'm not sure whether this disk problem is only on my device.
+```
 
-If there are touchscreen problems (it may be offset), try this:
+## Если смещён тач
 
+```
 echo 'ENV{ID_INPUT_TOUCHSCREEN}=="1", ENV{LIBINPUT_CALIBRATION_MATRIX}="1.0198 0 -0.0185 0 1 0"' | sudo tee /etc/udev/rules.d/99-touch.rules
 sudo reboot
+```
 
-If something doesn't work for you, fork this repository (or the ones below) and build it yourself with your own fixes, rootfs, and similar.
+## Что пока не работает
 
-The tablet is low-powered, but Linux gives it life as a server for, for example, AdGuard Home, Docker, and similar. Or simply as a simple laptop replacement.
+- Динамики: играют только два из четырёх.
+- Зарядка через хаб.
+- Камеры и датчики (автоповорот).
+- Хаб может не оживать после сна.
 
-Based on: EngenhariaDPG/linux-redmi-pad-se, Classity-Real/nura_xun, Sype0/pmos-tapas.
-The images contain proprietary Xiaomi firmware.
+Если что-то не работает, сделайте форк этого репозитория (или тех, что ниже) и соберите со своими правками.
 
-I take no responsibility for your devices, do everything at your own risk!!
+Планшет маломощен, но Linux даёт ему жизнь как серверу (AdGuard Home, Docker и подобное) или как **простой** замене ноутбуку.
+
+**Я не беру ответственность за ваши устройства, делайте всё на свой страх и риск!**
+
+---
+
+<a id="en"></a>
+# Debian 13 + GNOME for Redmi Pad SE (xun)
+
+**Tested only on 8 GB RAM. Images for 4 and 6 GB RAM were not tested.**
+
+**Flashing erases all data. An unlocked bootloader is required.**
+
+## Installation
+
+Extract `debian-xun.img.xz` (7-Zip). Replace `8gb` with the image for your RAM size.
+
+```
+fastboot flash boot_b boot-debian-8gb.img
+fastboot flash userdata debian-xun.img
+fastboot set_active b
+fastboot reboot
+```
+
+**Dual boot with Windows 11 from ARS:** you can flash Debian instead of LOS24, since Windows is on slot a and has its own partitions. Back up important data first.
+
+- If you flash `boot_b` in dual boot, **you won't be able to get into recovery** (it is needed to switch to slot a). Change the slot manually: `fastboot --set-active=a` (Windows) or `fastboot --set-active=b` (Debian).
+- Without dual boot, you can get into recovery with `fastboot boot recovery.img`
+
+User `xun`, password `xun`. **Change it immediately:** `passwd` (and `sudo passwd root`).
+SSH password login works over USB only.
+
+## Expanding the disk
+
+About 10 GB is available on first boot. Until there is a script, run:
+
+```
+d=$(findmnt -no SOURCE /)
+sudo resize2fs $d
+sudo tune2fs -j $d
+sudo reboot
+```
+
+## If the touchscreen is offset
+
+```
+echo 'ENV{ID_INPUT_TOUCHSCREEN}=="1", ENV{LIBINPUT_CALIBRATION_MATRIX}="1.0198 0 -0.0185 0 1 0"' | sudo tee /etc/udev/rules.d/99-touch.rules
+sudo reboot
+```
+
+## Not working yet
+
+- Speakers: only two of the four play.
+- Charging through a hub.
+- Cameras and sensors (auto-rotation).
+- The hub may not come back after sleep.
+
+If something doesn't work for you, fork this repository (or the ones below) and build it with your own fixes.
+
+The tablet is low-powered, but Linux gives it a new life as a server (AdGuard Home, Docker and the like) or as a **simple** laptop replacement.
+
+**I take no responsibility for your devices, do everything at your own risk!**
+
+---
+
+Основа / Based on: [EngenhariaDPG/linux-redmi-pad-se](https://github.com/EngenhariaDPG/linux-redmi-pad-se), [Classity-Real/nura_xun](https://github.com/Classity-Real/nura_xun), [Sype0/pmos-tapas](https://github.com/Sype0/pmos-tapas).
+
+Образы содержат закрытые прошивки Xiaomi. / The images contain proprietary Xiaomi firmware.
