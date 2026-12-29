@@ -175,7 +175,7 @@
 };
 
 &pm6125_rtc {
-	allow-set-time;
+	/* no allow-set-time: the firmware refuses SPMI writes to the RTC */
 	status = "okay";
 };
 
