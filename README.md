@@ -32,7 +32,7 @@ SSH по паролю работает только через USB.
 При первом запуске доступно около 10 ГБ. Подключитесь к Wi-Fi и выполните в терминале:
 
 ```
-curl -fLO https://raw.githubusercontent.com/kitaiskyej/xun-linux-debian-4-6-8/main/fixes.sh
+curl -fLO https://raw.githubusercontent.com/kitaiskyej/xun-linux-debian/main/fixes.sh
 sudo sh fixes.sh
 ```
 
