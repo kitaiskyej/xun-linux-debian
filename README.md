@@ -91,7 +91,7 @@ SSH password login works over USB only.
 About 10 GB is available on first boot. Connect to Wi-Fi and run in a terminal:
 
 ```
-curl -fLO https://raw.githubusercontent.com/kitaiskyej/xun-linux-debian-4-6-8/main/fixes.sh
+curl -fLO https://raw.githubusercontent.com/kitaiskyej/xun-linux-debian/main/fixes.sh
 sudo sh fixes.sh
 ```
 
